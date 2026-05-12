@@ -1,0 +1,585 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{tabularx}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Yiwei Zhang – 20721596}
+\lhead{COMP1047 Coursework Part 2}
+\cfoot{\thepage}
+
+\begin{document}
+
+\title{COMP1047 Systems and Architecture \\ Coursework Part 2: Computer Networks}
+\author{Yiwei Zhang \\ Student ID: 20721596}
+\date{\today}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Question 1: HTTP Network Trace Analysis}
+
+\subsection{(a) HTTP GET Request and Response Message}
+
+\begin{enumerate}
+    \item Accessed URL: \textbf{http://httpbin.org/image/png}
+    \item HTTP Method: \textbf{GET}
+    \item Purpose: The client uses the GET method to retrieve the static PNG image resource from the server.
+    \item Other method: No other HTTP method is designed for resource retrieval — GET is the standard method for this purpose.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Q1-a.png}
+    \caption{Capture of the GET request for /image/png, highlighting the request method and full URI}
+    \label{Q1-a}
+\end{figure}
+
+\newpage
+\subsection{(b) DHCP Frame and Assigned Private IP Address}
+
+\begin{enumerate}
+    \item My IP address: \textbf{10.176.142.27}
+    \item Address type: \textbf{Private IP address}
+    \item Justification: According to the Week 4 lecture (NAT), private IP addresses in the 10.0.0.0/8, 172.16/12, and 192.168/16 ranges can only be used within a local network and are not routable on the public Internet. The DHCP ACK further confirms this: the assigned subnet mask (255.255.0.0), default gateway (10.176.0.1), and DNS servers (10.178.2.128, 10.178.2.129) are all within private address ranges, indicating the host sits entirely inside the university's local network
+  behind NAT.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Q1-b.png}
+    \caption{DHCP ACK frame showing the assigned private IP address and network configuration}
+    \label{Q1-b}
+\end{figure}
+
+\newpage
+\subsection{(c) TCP Three-Way Handshake, RTT and TCP Options}
+
+\begin{enumerate}
+    \item The TCP connection for the HTTP request was established between my machine (10.176.142.27, port 55334) and the httpbin.org server (44.199.179.5, port 80). The complete three-way handshake consists of \textbf{three segments}, captured in Frames 62, 82, and 83.
+    
+    \begin{table}[H]
+    \centering
+    \caption{TCP Three-Way Handshake Details}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}ccllll@{}}
+    \toprule
+    \textbf{Frame} & \textbf{Direction} & \textbf{Flag(s)} & \textbf{Raw Seq \#} & \textbf{Raw Ack \#} & \textbf{Ports} \\
+    \midrule
+    62  & 10.176.142.27:55334 → 44.199.179.5:80  & SYN       & 1,371,392,486 & 0             & 55334 → 80 \\
+    82  & 44.199.179.5:80 → 10.176.142.27:55334  & SYN, ACK  & 4,262,805,002 & 1,371,392,487 & 80 → 55334 \\
+    83  & 10.176.142.27:55334 → 44.199.179.5:80  & ACK       & 1,371,392,487 & 4,262,805,003 & 55334 → 80 \\
+    \bottomrule
+    \end{tabular}%
+    }
+    \end{table}
+
+    The handshake works as follows:
+
+    \textbf{Step 1 — SYN (Frame 62):} The client sends a SYN segment to initiate a TCP connection towards the HTTP server on port 80.
+    
+    \textbf{Step 2 — SYN-ACK (Frame 82):} The server responds with a SYN-ACK segment, acknowledging the client’s request and synchronising its own sequence state.
+    
+    \textbf{Step 3 — ACK (Frame 83):} The client sends an ACK segment to confirm the server’s synchronisation, completing the three-way handshake and readying the connection for data transmission.
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=1.1\textwidth]{Q1-c-1-1.png}
+        \caption{Frame 62 (SYN)}
+        \label{Q1-c-1-1}
+    \end{figure}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=1.05\textwidth]{Q1-c-1-2.png}
+        \caption{Frame 82 (SYN+ACK)}
+        \label{Q1-c-1-2}
+    \end{figure}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=1.05\textwidth]{Q1-c-1-3.png}
+        \caption{Frame 83 (ACK)}
+        \label{Q1-c-1-3}
+    \end{figure}
+
+    \item Round-Trip Time (RTT) Calculation
+    
+    $$\text{RTT} = T_{\text{SYN+ACK}} - T_{\text{SYN}} = 6.282806 - 5.932716 = 0.350090\ \text{s} \approx 350\ \text{ms}$$
+    
+    This RTT value represents the round-trip latency between the local host (10.176.142.27) and the httpbin.org server (44.199.179.5), including minor processing delays on both endpoints. It serves as the baseline latency for the entire HTTP session and is used by TCP to adjust retransmission timers and congestion control mechanisms.
+    
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{Q1-c-2.png}
+    \caption{Capture highlighting the timestamps of the SYN (Frame 62) and SYN+ACK (Frame 82) segments used for RTT}
+    \label{Q1-c-2}
+    \end{figure}
+
+    \item Other relevant parameters
+
+    The SYN and SYN-ACK segments include TCP options that negotiate several key connection parameters, summarised in the table below.
+
+    \begin{table}[H]
+    \centering
+    \caption{TCP Options Exchanged}
+    \begin{tabular}{@{}p{3.2cm}ll@{}}
+    \toprule
+    \textbf{Option}        & \textbf{Client (Frame 62)} & \textbf{Server (Frame 82)} \\
+    \midrule
+    Maximum Segment Size (MSS) & 1460 bytes & 1250 bytes \\
+    Window Size               & 65535 bytes & 26847 bytes \\
+    Window Scale              & 6 (multiplier: 64) & 8 (multiplier: 256) \\
+    SACK Permitted            & Yes & Yes \\
+    Timestamps                & TSval 2207868980, TSecr 0 & TSval 135485667, TSecr 2207868980 \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+    \textbf{Maximum Segment Size (MSS):} The client advertises an MSS of 1460 bytes, which is typical for Ethernet (1500 MTU $-$ 20 bytes IP header $-$ 20 bytes TCP header). The server advertises an MSS of 1250 bytes. The effective MSS for this connection is the minimum of the two: 1250 bytes.
+
+    \textbf{Receive Window Size:} The client advertises a receive window of 65535 bytes, and the server advertises 26847 bytes. These are the raw values from the TCP header, indicating the amount of unacknowledged data each host is willing to accept.
+
+    \textbf{Selective Acknowledgment (SACK):} Both sides advertise SACK Permitted, enabling the receiver to acknowledge non-contiguous blocks of data. This improves retransmission efficiency when multiple segments are lost within a single window, as only the missing segments need to be resent rather than the entire window.
+
+    \textbf{TCP Timestamps:} Both the client and server include the Timestamps option. The client sends TSval 2207868980 with TSecr 0 (no prior timestamp to echo), while the server echoes the client's value (TSecr 2207868980) alongside its own TSval 135485667. This option enables more accurate per-segment RTT measurement.
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.76\textwidth]{Q1-c-3-1.png}
+        \caption{Frame 62 (Client SYN) — TCP Options: MSS, Window Scale, SACK, Timestamps}
+        \label{Q1-c-3-1}
+    \end{figure}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.76\textwidth]{Q1-c-3-2.png}
+        \caption{Frame 82 (Server SYN+ACK) — TCP Options: MSS, Window Scale, SACK, Timestamps}
+        \label{Q1-c-3-2}
+    \end{figure}
+    
+\end{enumerate}
+
+\newpage
+\subsection{(d) TCP Stream and Image Transfer}
+
+\begin{enumerate}
+    \item Components of the TCP Stream
+
+    The TCP stream for image transfer uses the filter \textit{tcp.stream eq 5}, covering all segments from Frame 62 to Frame 100. The connection is established between local host \textbf{10.176.142.27:55334} and server \textbf{44.199.179.5:80}, containing \textbf{15} TCP segments in total. Key details including frame number, TCP flags, raw sequence/acknowledgment numbers and Ip/port direction are listed in the table below:
+
+    \begin{table}[H]
+        \centering
+        \caption{Full List of Segments in the TCP Stream}
+        \small
+        \setlength{\tabcolsep}{4pt}
+        \begin{tabular}{@{}c l l l l l l@{}}
+        \toprule
+        \textbf{Frame} & \textbf{Flags} & \textbf{Source IP:Port} & \textbf{Dest IP:Port} & \textbf{Raw Seq} & \textbf{Raw Ack} & \textbf{Role} \\
+        \midrule
+        62  & SYN         & 10.176.142.27:55334 & 44.199.179.5:80 & 1371392486 & 0 & initialises connection \\
+        82  & SYN, ACK    & 44.199.179.5:80 & 10.176.142.27:55334 & 4262805002 & 1371392487 & acknowledges SYN \\
+        83  & ACK         & 10.176.142.27:55334 & 44.199.179.5:80 & 1371392487 & 4262805003 & completes 3-way handshake \\
+        84  & PSH, ACK    & 10.176.142.27:55334 & 44.199.179.5:80 & 1371392487 & 4262805003 & HTTP GET request \\
+        90  & ACK         & 44.199.179.5:80 & 10.176.142.27:55334 & 4262805003 & 1371392983 & acknowledges GET request \\
+        91  & PSH, ACK    & 44.199.179.5:80 & 10.176.142.27:55334 & 4262805003 & 1371392983 & response header \\
+        92  & ACK         & 44.199.179.5:80 & 10.176.142.27:55334 & 4262805227 & 1371392983 & sending image data \\
+        93  & ACK         & 44.199.179.5:80 & 10.176.142.27:55334 & 4262806465 & 1371392983 & sending image data \\
+        94  & ACK         & 44.199.179.5:80 & 10.176.142.27:55334 & 4262807703 & 1371392983 & sending image data \\
+        95  & ACK         & 44.199.179.5:80 & 10.176.142.27:55334 & 4262808941 & 1371392983 & sending image data \\
+        96  & ACK         & 44.199.179.5:80 & 10.176.142.27:55334 & 4262810179 & 1371392983 & sending image data \\
+        97  & ACK         & 44.199.179.5:80 & 10.176.142.27:55334 & 4262811417 & 1371392983 & sending image data \\
+        98  & PSH, ACK    & 44.199.179.5:80 & 10.176.142.27:55334 & 4262812655 & 1371392983 & final image data \\
+        99  & ACK         & 10.176.142.27:55334 & 44.199.179.5:80 & 1371392983 & 4262813317 & acknowledges all data \\
+        100 & ACK         & 10.176.142.27:55334 & 44.199.179.5:80 & 1371392983 & 4262813317 & Window update \\
+        \bottomrule
+        \end{tabular}
+    \end{table}
+
+    The complete Wireshark capture of this TCP stream with key information highlighted is shown in the following figure.
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.9\textwidth]{Q1-d-1.png}
+        \caption{Full TCP stream capture for image transfer with IP addresses, ports, TCP flags and sequence/acknowledgment numbers highlighted.}
+        \label{Q1-d-1}
+    \end{figure}
+
+    \item Number of TCP Segments and Graphs
+
+    To transfer the PNG image file, the server sent \textbf{8} TCP segments with application payloads (Frames 91–98) according to the highlight in Figure (\ref{Q1-d-1}). These segments carry a total reassembled payload of 8314 bytes, matching the size of the transferred image. The TCP flow’s round-trip time (RTT) and sequence number behavior are visualized in the following two graphs:
+
+    \begin{figure}[H]
+        \centering
+        \begin{subfigure}{1.0\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{Q1-d-2-1.png}
+            \caption{TCP RTT Graph}
+            \label{Q1-d-2-1}
+        \end{subfigure}
+        \begin{subfigure}{1.0\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{Q1-d-2-2.png}
+            \caption{TCP Time-Sequence (Stevens) Graph}
+            \label{Q1-d-2-2}
+        \end{subfigure}
+        \caption{TCP Stream Analysis Graphs}
+        \label{Q1-d-2}
+    \end{figure}
+
+    \textbf{RTT Graph Explanation (Figure \ref{Q1-d-2-1}):}
+
+    The RTT graph plots the per-segment round-trip time across the TCP stream. All 8 data points fall within a narrow band of 186--203\,\(\mu\)s with a slight downward trend from the first to the last segment. This flat, stable profile indicates three things: (1) no segment required retransmission, confirming zero packet loss; (2) no congestion build-up occurred, as RTT did not rise; and (3) the slight downward trend is what you would expect as TCP's congestion window grows and the connection stabilises. The values are far below the handshake RTT of 350\,ms because the RTT graph measures per-segment ACK timing within the established connection, not end-to-end path latency.
+
+    \textbf{Time-Sequence Graph Explanation (Figure \ref{Q1-d-2-2}):}
+
+    The Stevens graph plots sequence numbers against time and reveals two distinct phases. Before 700\,ms, the line is flat — no data is transmitted, and only the three-way handshake completes. From 700\,ms to 723\,ms, the sequence number rises sharply in a straight line, gaining approximately 8314 bytes in about 23\,ms. The steep, unbroken slope confirms that the server transmitted all 8 data segments in a single continuous burst without pausing for acknowledgements or retransmissions. The absence of horizontal plateaus (ACK waiting) or vertical drops (retransmission gaps) confirms a clean, loss-free transfer.
+    
+\end{enumerate}
+
+\newpage
+\subsection{(e) DNS Resolution for \texttt{httpbin.org}}
+
+The DNS resolution process for the domain \texttt{httpbin.org} is located using the Wireshark filter \textit{dns}, capturing two key UDP segments between the local host (\texttt{10.176.142.27}) and the DNS server (\texttt{10.178.2.128}): a DNS query in Frame 52 and its corresponding response in Frame 55.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.95\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Q1-e-1.png}
+        \caption{DNS Query (Frame 52)}
+        \label{Q1-e-1}
+    \end{subfigure}
+    \begin{subfigure}{0.95\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Q1-e-2.png}
+        \caption{DNS Response (Frame 55)}
+        \label{Q1-e-2}
+    \end{subfigure}
+    \caption{DNS query and response segments for \texttt{httpbin.org}}
+    \label{Q1-e}
+\end{figure}
+
+\textbf{DNS Query Segment (Figure \ref{Q1-e-1}):}
+This is a recursive DNS query over UDP port 53, with transaction ID \texttt{0x8286}. It requests an IPv4 address record (Type A) for \texttt{httpbin.org}, with no answer records included. The \texttt{Response In:55} field confirms the matching response.
+
+\textbf{DNS Response Segment (Figure \ref{Q1-e-2}):}
+The server returns a successful response with the same transaction ID \texttt{0x8286}. The full response, shown in the Answers panel below, includes multiple A records for \texttt{httpbin.org}, such as \texttt{44.199.179.5} — the same server IP used in the HTTP transfer. The \texttt{Request In:52} field links the response to the original query.
+
+\newpage
+\subsection{(f) nslookup Analysis}
+
+The IP addresses and authoritative name servers of \texttt{httpbin.org} are located using the \textit{nslookup} command-line tool. Two queries are performed: one for IPv4 records (A records) and one for name server records (NS records), with the combined output shown below:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Q1-f.png}
+    \caption{nslookup output for \texttt{httpbin.org}}
+    \label{Q1-f}
+\end{figure}
+
+\textbf{IP Addresses of \texttt{httpbin.org}:}
+The IPv4 addresses resolved for \texttt{httpbin.org} are listed under the non-authoritative answer section, including \texttt{44.199.179.5} and several other load-balanced addresses for the domain.
+
+\textbf{Authoritative Name Servers:}
+The NS record query returns the authoritative name servers responsible for maintaining the official DNS records of \texttt{httpbin.org}. These include:
+\begin{itemize}
+    \item \texttt{ns-173.awsdns-21.com.}
+    \item \texttt{ns-884.awsdns-46.net.}
+    \item \texttt{ns-1555.awsdns-02.co.uk.}
+    \item \texttt{ns-1053.awsdns-03.org.}
+\end{itemize}
+
+\textbf{Additional Relevant Information:}
+
+\begin{itemize}
+    \item The output shows the local recursive DNS server (\texttt{10.178.2.129}) used to resolve the query on the client's behalf.
+    \item The "Non-authoritative answer" label indicates the results are served from the recursive server's cache rather than directly from the authoritative name servers, which is a standard behavior in DNS resolution.
+\end{itemize}
+
+\newpage
+\subsection{(g) Comparison of DNS Results}
+
+\begin{itemize}
+
+    \item \textbf{IP Addresses:} The DNS resolution results captured in the Wireshark trace (Section \ref{Q1-e}, with the detailed response shown in Figure \ref{Q1-e-2}) and resolved via the \textit{nslookup} tool (Section \ref{Q1-f}) are fully consistent. The IPv4 address \texttt{44.199.179.5} — clearly listed as one of the A records in the Wireshark DNS response (Figure \ref{Q1-e-2}) — also appears in the set of addresses returned by \textit{nslookup} for \texttt{httpbin.org} (Figure \ref{Q1-f}). This confirms that both methods yield matching domain-to-IP mappings, verifying the correctness of the DNS resolution process.
+
+    \item \textbf{Differences:} While the core resolution results match, minor but meaningful differences exist in metadata and query scope:
+    \begin{enumerate}
+    
+        \item \textbf{Metadata Presentation:} The \textit{nslookup} output explicitly labels the results as a "Non-authoritative answer", directly indicating the response comes from the recursive server's cache. The Wireshark-captured DNS response lacks this text label, requiring context (e.g., the server address \texttt{10.178.2.129}) to identify it as a cached response.
+        
+        \item \textbf{Query Capability:} The Wireshark trace only includes A-record queries for IP resolution, triggered by the browser's HTTP request. In contrast, \textit{nslookup} supports extended queries (e.g., NS records for authoritative name servers), as demonstrated in the tool output for \texttt{httpbin.org}.
+        
+    \end{enumerate}
+
+\end{itemize}
+
+\newpage
+\subsection{(h) Non-DNS UDP Segment — DHCP Analysis}
+
+The selected UDP segment is a DHCP (Dynamic Host Configuration Protocol) request captured in Wireshark, as shown in the figure below:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Q1-h-1.png}
+    \caption{Capture of a DHCP request (UDP segment)}
+    \label{Q1-h-1}
+\end{figure}
+
+
+\begin{enumerate}
+
+    \item \textbf{UDP Segment Components}
+    
+    The UDP segment is analyzed below, with all fields visible in the capture:
+    \begin{itemize}
+        \item \textbf{IP Addresses}: The source IP is \texttt{0.0.0.0} (unconfigured client), and the destination is the broadcast address \texttt{255.255.255.255} (used to reach all devices on the local network).
+        
+        \item \textbf{UDP Header Fields}: The header includes the required fields:
+        \begin{itemize}
+            \item \textit{Source Port:} 68
+            \item \textit{Destination Port:} 67
+            \item \textit{Length:} 308 bytes (header + payload)
+            \item \textit{Checksum:} \texttt{0x0a3f} (used for error checking)
+        \end{itemize}
+        
+        \item \textbf{Segment Count}: This DHCP request is sent as a single independent UDP segment. While the full DHCP handshake involves multiple messages, this specific request is one datagram.
+        
+        \item \textbf{Flags, Sequence, and Acknowledgment Numbers}: These are \textbf{not applicable} to UDP. As a connectionless protocol, UDP does not use flags, sequence numbers, or acknowledgments for delivery guarantees.
+    \end{itemize}
+
+    \item \textbf{Application-Layer Protocol (DHCP)}
+
+    \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.0\textwidth]{Q1-h-2.png}
+            \caption{Capture of a DHCP ACK (UDP segment)}
+            \label{Q1-h-2}
+    \end{figure}
+    
+    \begin{itemize}
+        \item \textbf{Protocol Identification}: The segment carries the \textbf{Dynamic Host Configuration Protocol}, confirmed by the "DHCP Message Type (ACK)" field in the highlight of Figure \ref{Q1-h-2}.
+        
+        \item \textbf{Purpose}: DHCP automatically assigns network configuration (IP address, subnet mask, DNS servers) to clients. The DHCP ACK shown in Figure \ref{Q1-h-2} is the server's confirmation that the requested IP address (10.176.142.27) has been granted, along with the subnet mask, default gateway, and DNS servers. Together with the request message in Figure \ref{Q1-h-1}, these form the core request-response exchange of DHCP.
+        
+        \item \textbf{Why UDP instead of TCP}:
+        \begin{itemize}
+            \item \textit{No initial IP}: The client lacks an assigned IP address when sending this request, making TCP’s three-way handshake impossible.
+            \item \textit{Broadcast support}: DHCP uses broadcast traffic (e.g., to discover servers), which TCP (a point-to-point protocol) does not support.
+            \item \textit{Lightweight interaction}: DHCP uses simple request-response exchanges that do not require TCP’s connection maintenance overhead.
+        \end{itemize}
+        
+        \item \textbf{Can DHCP use TCP?}: Standard client-server DHCP interactions do not use TCP, as the client cannot establish a connection without an IP.
+    \end{itemize}
+    
+\end{enumerate}
+
+\newpage
+\section{Question 2: Traceroute Network Trace Analysis}
+
+\subsection{Step 1 (a) Traceroute Protocol, Layer and Working Principle}
+On macOS, traceroute sends UDP probe packets to high port numbers and relies on incoming \textbf{ICMP} \textit{Time-to-Live Exceeded} replies from intermediate routers. ICMP operates at the \textbf{Network (Internet) layer} of the TCP/IP model. Unlike Windows, the macOS version of traceroute does not terminate automatically and continues probing indefinitely. In this capture, the process was manually stopped around hop 13. Since a previous trial already showed the trace stabilised near hop 10 with three consecutive `***` timeouts, the capture was halted early once repeated timeouts appeared, avoiding unnecessary extra packets.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{Q2-a-1.png}
+    \caption{Terminal output of traceroute to httpbin.org}
+    \label{Q2-a-1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Q2-a-2-1.png}
+    \caption{Frame 16 — UDP probe with TTL=1}
+    \label{Q2-a-2-1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Q2-a-2-2.png}
+    \caption{Frame 17 — ICMP Time-to-Live Exceeded reply from 10.176.0.2}
+    \label{Q2-a-2-2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Q2-a-2-3.png}
+    \caption{Frame 22 — UDP probe with TTL=2}
+    \label{Q2-a-2-3}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Q2-a-2-4.png}
+    \caption{Frame 23 — ICMP Time-to-Live Exceeded reply from 10.253.0.4}
+    \label{Q2-a-2-4}
+\end{figure}
+
+\textbf{Main Characteristics:}\\
+
+A connectionless diagnostic tool that maps network paths and measures round-trip latency using ICMP and the TTL field in IPv4 packets.
+\\
+
+\textbf{How it works:}
+\begin{enumerate}
+    \item On macOS, traceroute sends UDP probe packets to high port numbers and relies on incoming ICMP \textit{Time-to-Live Exceeded} replies to trace the network path.
+    
+    \item It transmits probe packets with incrementing TTL values, starting from 1 and then increasing gradually, as illustrated in Figures \ref{Q2-a-2-1}--\ref{Q2-a-2-4}.
+
+    \item Intermediate routers decrement the TTL value when forwarding packets; once the TTL reaches 0, the router sends back an ICMP "Time-to-Live Exceeded" message.
+
+    \item Traceroute records the IP address and round-trip latency of each responding router to construct the complete network path.
+\end{enumerate}
+
+\textbf{Common Use Cases:}\\
+
+Troubleshooting packet loss, diagnosing routing failures, analyzing latency spikes, and verifying network topology.
+
+\newpage
+\subsection{Step 1 (b) Analysis of Traceroute to httpbin.org}
+
+The traceroute to \texttt{httpbin.org} (resolved to \texttt{44.199.179.5}, as shown in Figure \ref{Q2-a-1}) reveals several notable patterns and anomalies, all fully supported by the corresponding packet capture in Figure \ref{Q2-b-1}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Q2-b-1.png}
+    \caption{Wireshark capture of traceroute UDP probes and ICMP responses}
+    \label{Q2-b-1}
+\end{figure}
+
+\textbf{Key Observations and Anomalies:}
+\begin{itemize}
+    \item \textbf{Low Latency Domestic Path:}
+    
+    The first five network hops exhibit low latency, predominantly below 30\,ms (with a single 75\,ms outlier on the first probe of hop~5). As shown in the left box in Figure \ref{Q2-b-1}, each UDP probe packet is immediately followed by an \texttt{ICMP Time-to-Live Exceeded} reply, confirming valid round-trip communication. The time difference between the UDP and ICMP packets matches the low latency values in the terminal output.
+
+    \item \textbf{Intermittent Timeouts Marked with `***':}
+    
+    Multiple hops show `***` with no latency recorded. As highlighted in the middle box of Figure \ref{Q2-b-1}, the capture clearly shows outgoing UDP probe packets for these hops, but no corresponding ICMP replies are observed. This confirms that intermediate routers filter ICMP error messages to prevent path discovery, resulting in the `***` timeout display in the terminal.
+
+    \item \textbf{Sudden Latency Increase Link:}
+    
+    Latency rises sharply from under 30 ms to over 140 ms at the trans-Pacific backbone node \texttt{xe-8-0-1.edge1.losangeles6.level3.net}. As shown in the right box of Figure \ref{Q2-b-1}, the ICMP response from this international node arrives significantly later than domestic responses. The time difference between the UDP probe and this ICMP reply directly confirms the latency spike is caused by the long-distance cross-border transmission path.
+
+    \item \textbf{Single Hop with Multiple IP Addresses:}
+
+    The fourth hop in the terminal output displays three different IP addresses on the same line. As shown in Figure \ref{Q2-b-2}, the three UDP probes sent with TTL=4 (Frames 34, 38, and 42) each received an ICMP Time-to-Live Exceeded reply from a different source IP — \texttt{221.12.35.149} (Frame 35), \texttt{221.12.177.181} (Frame 39), and \texttt{221.12.177.177} (Frame 43). This confirms that the network provider operates multiple parallel routes at this hop, distributing traffic across different routers for load balancing and redundancy.
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=1.0\textwidth]{Q2-b-2.png}
+        \caption{UDP probes with TTL=4 and ICMP replies from three different IP addresses at hop 4}
+        \label{Q2-b-2}
+    \end{figure}
+\end{itemize}
+
+\newpage
+\subsection{Step 2 (a) Analysis of Traceroute to baidu.cn}
+
+The traceroute to \texttt{baidu.cn} (resolved to \texttt{220.181.7.203}, as shown in Figure \ref{Q2-c-1}) was captured over a longer period and reveals a purely domestic routing path with several notable anomalies, all supported by the packet capture in Figure \ref{Q2-c-2}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Q2-c-1.png}
+    \caption{Terminal output of traceroute to baidu.cn}
+    \label{Q2-c-1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.1\textwidth]{Q2-c-2.png}
+    \caption{Wireshark capture of traceroute to baidu.cn with key anomalies highlighted}
+    \label{Q2-c-2}
+\end{figure}
+
+\textbf{Key Observations and Anomalies:}
+\begin{itemize}
+    \item \textbf{Identical Local Hops:}
+
+    The first two hops — \texttt{10.176.0.2} (Frames 23, 27, 29) and \texttt{10.253.0.4} (Frames 31, 35, 37) — are identical to those in the httpbin.org trace. As highlighted in the left box of Figure \ref{Q2-c-2}, each UDP probe with TTL=1 or TTL=2 receives an immediate ICMP Time-to-Live Exceeded reply, confirming that both traceroutes share the same campus gateway and border router before diverging towards different ISP backbones.
+
+    \item \textbf{Hidden Response Behind the Hop 3 Timeout:}
+
+    The terminal output (Figure \ref{Q2-c-1}) displays \texttt{***} at hop 3, indicating no response was received within traceroute's default timeout window. However, the Wireshark capture shows something the terminal output does not: an ICMP Time-to-Live Exceeded message from \texttt{125.111.160.1} (Frame 245) \textbf{did} arrive — approximately \textbf{19 seconds} after the last TTL=3 probe (Frame 181) was sent at 13.2\,s. As shown in the middle box of Figure \ref{Q2-c-2}, this response arrived far beyond traceroute's 5-second timeout and was therefore discarded by the tool. Its presence in the pcap confirms that the hop 3 router is operational and belongs to China Telecom's Zhejiang backbone, but the extreme delay suggests severe congestion or aggressive rate-limiting at the entry point of China Telecom's network.
+
+    \item \textbf{Multiple IP Addresses at Hops 4, 6, and 7:}
+
+    As shown in the right box of Figure \ref{Q2-c-2}, hop 4 receives ICMP replies from two different IP addresses — \texttt{61.175.31.173} (Frame 205) and \texttt{61.175.6.93} (Frames 209, 213) — indicating parallel routing at the provincial ISP level. Similarly, hop 6 splits across \texttt{202.97.122.61} and \texttt{202.97.34.105}, and hop 7 sees replies from three distinct addresses (\texttt{36.110.245.82}, \texttt{36.110.251.194}, and \texttt{36.110.251.222}), reflecting extensive load balancing within China Telecom's national backbone.
+
+    \item \textbf{Complete Timeout at Hop 5:}
+
+    All three UDP probes sent with TTL=5 (Frames 214, 224, and 242) received \textbf{no ICMP replies whatsoever}, resulting in the \texttt{***} display in the terminal output. This is directly visible in the capture — the probe packets are present but no corresponding ICMP Time-to-Live Exceeded messages follow, confirming the router at this hop silently discards traceroute probes.
+
+    \item \textbf{Purely Domestic Backbone Path:}
+
+    After hop 6, the trace proceeds exclusively through China Telecom backbone addresses — the \texttt{202.97.x} and \texttt{36.110.x} ranges — and eventually reaches \texttt{106.38.212.142} at hops 9–10, consistent with Baidu's hosting infrastructure in Beijing. Notably, hops 8–10 exhibit a progressive increase in packet loss: hop 8 has one \texttt{*} and two responses, hop 9 has one \texttt{*} and two responses, and hop 10 has two \texttt{*} and only one response, before going completely silent from hop 11 onward. This pattern is typical of ICMP rate-limiting at the target network's edge. Critically, \textbf{no trans-Pacific latency spike} is observed — all per-hop latencies remain under 44\,ms, in sharp contrast to the httpbin.org trace.
+\end{itemize}
+
+\newpage
+\subsection{Step 2 (b) Comparison of Traceroutes: httpbin.org vs. baidu.cn}
+
+Comparing the two traceroute captures reveals fundamental differences in routing behaviour between an international and a domestic destination, as summarised in Table \ref{Q2-d-table} and supported by Figures \ref{Q2-b-1} and \ref{Q2-c-2}.
+
+\begin{table}[H]
+    \centering
+    \caption{Comparison of traceroute results to httpbin.org and baidu.cn}
+    \label{Q2-d-table}
+    \begin{tabularx}{\textwidth}{@{}p{2.5cm}XX@{}}
+    \toprule
+    \textbf{Aspect} & \textbf{httpbin.org (US)} & \textbf{baidu.cn (China)} \\
+    \midrule
+    Destination IP  & 44.199.179.5 (AWS US)   & 220.181.7.203 (Baidu Beijing) \\
+    Local hops (1–2)& 10.176.0.2, 10.253.0.4  & 10.176.0.2, 10.253.0.4 (identical) \\
+    ISP backbone    & China Unicom (210.83.x, 221.12.x) & China Telecom (61.175.x) \\
+    International   & Yes, trans-Pacific via Level3 & No, entirely domestic \\
+    Latency range   & 4--30\,ms (domestic), 141--159\,ms (hops 9--10) & 4--44\,ms throughout \\
+    Critical anomaly & Trans-Pacific RTT jump (hops 9--10) & Hop 3 \texttt{***} but pcap shows 19\,s-late ICMP from 125.111.160.1 \\
+    Load balancing  & Hops 4, 5 (2--3 IPs each)  & Hops 4, 6, 7 (2--3 IPs each) \\
+    Timeouts (\texttt{***}) & Hops 6, 8, 11+ & Hop 3, 5 (full); partial at 8--10; 11+ (full) \\
+    \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Explanation of Key Differences:}
+\begin{enumerate}
+    \item \textbf{Divergence After the Campus Border (Hop 2):}
+
+    Both traces share identical first two hops — the campus gateway (\texttt{10.176.0.2}) and the university border router (\texttt{10.253.0.4}), as highlighted in the left boxes of Figures \ref{Q2-b-1} and \ref{Q2-c-2}. After hop 2, the paths diverge: httpbin.org is routed via China Unicom's backbone (\texttt{210.83.x}, \texttt{221.12.x}), while baidu.cn enters China Telecom's network (\texttt{61.175.x}, \texttt{125.111.x}). This split makes sense: China Telecom is the dominant ISP for domestic traffic in China, so it carries the baidu.cn route, whereas the international httpbin.org trace takes a different path through China Unicom and then Level3.
+
+    \item \textbf{International vs. Domestic Routing:}
+
+    The most significant difference is the presence of a trans-Pacific link in the httpbin.org trace, clearly visible in the right box of Figure \ref{Q2-b-1}. At hops 9–10, traffic crosses from China Unicom's domestic network to the international Level3 backbone, with latency spiking from under 30\,ms to 141--159\,ms at nodes \texttt{118.26.149.242} and \texttt{xe-8-0-1.edge1.losangeles6.level3.net}. In contrast, the baidu.cn trace (Figure \ref{Q2-c-2}) never leaves China's national backbone — all intermediate addresses belong to China Telecom, and per-hop latency remains consistently under 44\,ms.
+
+    \item \textbf{Anomalous Hop 3 in the baidu.cn Trace:}
+
+    While the httpbin.org trace (Figure \ref{Q2-b-1}) shows clean, fast responses through hop 3 (\texttt{210.83.72.1}, all three probes acknowledged within 31\,ms), the baidu.cn terminal output displays \texttt{***} at hop 3 — yet the Wireshark capture (middle box of Figure \ref{Q2-c-2}) reveals that an ICMP response from \texttt{125.111.160.1} did arrive approximately 19 seconds late, surpassing traceroute's timeout window. This indicates that the router at hop 3 applies aggressive rate-limiting or was experiencing severe congestion, making it appear as a timeout in the terminal even though the router did respond.
+
+    \item \textbf{Timeouts and ICMP Filtering:}
+
+    Both traces encounter \texttt{***} timeouts, but with different patterns, as can be seen by comparing Figures \ref{Q2-b-1} and \ref{Q2-c-2}. In the httpbin.org trace, timeouts cluster around the trans-Pacific segment (hops 6, 8) and beyond hop 10, where international routers often do not respond to ICMP messages. In the baidu.cn trace, timeouts appear at hop 3 (full), hop 5 (full), and then progressively at hops 8–10 (partial: one or two \texttt{*} per hop) before becoming total from hop 11 onward — a pattern consistent with Baidu's servers applying ICMP rate-limiting.
+
+    \item \textbf{Load Balancing Prevalence:}
+
+    Both ISPs distribute traffic across multiple routers at the same hop, as shown in Figures \ref{Q2-b-2} and \ref{Q2-c-2}: multiple distinct IP addresses respond to different probes at the same TTL. China Unicom's network shows this at hops 4–5, while China Telecom exhibits it more extensively across hops 4, 6, and 7, indicating more extensive use of multiple routes within the domestic backbone.
+\end{enumerate}
+
+\end{document}

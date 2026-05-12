@@ -1,0 +1,14 @@
+\contentsline {section}{\numberline {1}Question 1: HTTP Network Trace Analysis}{2}{section.1}%
+\contentsline {subsection}{\numberline {1.1}(a) HTTP GET Request and Response Message}{2}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}(b) DHCP Frame and Assigned Private IP Address}{3}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}(c) TCP Three-Way Handshake, RTT and TCP Options}{4}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}(d) TCP Stream and Image Transfer}{8}{subsection.1.4}%
+\contentsline {subsection}{\numberline {1.5}(e) DNS Resolution for \texttt {httpbin.org}}{11}{subsection.1.5}%
+\contentsline {subsection}{\numberline {1.6}(f) nslookup Analysis}{13}{subsection.1.6}%
+\contentsline {subsection}{\numberline {1.7}(g) Comparison of DNS Results}{14}{subsection.1.7}%
+\contentsline {subsection}{\numberline {1.8}(h) Non-DNS UDP Segment ^^e2^^80^^94 DHCP Analysis}{15}{subsection.1.8}%
+\contentsline {section}{\numberline {2}Question 2: Traceroute Network Trace Analysis}{17}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Step 1 (a) Traceroute Protocol, Layer and Working Principle}{17}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Step 1 (b) Analysis of Traceroute to httpbin.org}{20}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Step 2 (a) Analysis of Traceroute to baidu.cn}{22}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}Step 2 (b) Comparison of Traceroutes: httpbin.org vs. baidu.cn}{24}{subsection.2.4}%
